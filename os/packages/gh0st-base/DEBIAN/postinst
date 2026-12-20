@@ -43,6 +43,12 @@ if [ "$1" = configure ]; then
     # the stock first user is in it. Setup adds it now; this adds it for an
     # account made before. It holds from the next boot.
     user=$(getent passwd 1000 | cut -d: -f1)
+    # UID 1000 is the device user's only interactive account. Setup adds it
+    # to sudo, with its setup password; repair older accounts that missed it.
+    if [ -n "$user" ] && getent group sudo >/dev/null &&
+        ! id -nG "$user" | grep -qw sudo; then
+        usermod -a -G sudo "$user"
+    fi
     if [ -n "$user" ] && getent group users >/dev/null &&
         ! id -nG "$user" | grep -qw users; then
         usermod -a -G users "$user" || true

@@ -10,8 +10,9 @@ Mockups in `mockups/setup` (`cargo run -p gh0st-settings --example setup_mockups
 ## Rules
 
 - The account name is chosen at setup. The release image ships with no user.
-- A password is required. Settings has **Unlock with password** (on by default), so the
-  lock screen can skip it. Settings' protected actions, sudo and SSH always ask for it.
+- The account password is required. It is the same Unix password used by the lock
+  screen, sudo and SSH; sudo remains password-gated. Settings has **Unlock with password**
+  (on by default), so the lock screen can skip its prompt without changing that password.
 - Setup's privacy review and Settings > Privacy are the same rows, calling the same
   helper verbs. The private MAC addresses are set by the image at install and are not
   switches: a network that needs the device's own address sets it on its connection

@@ -15,6 +15,11 @@
 - 🐛 Fixes: a Store install no longer fails after M5 publishes a new
   version of the app. "Restart to finish updating" goes away after the
   restart. A service that a Store app installs starts, as on Debian.
+  YouTube apps such as ZeroTube get a current, pinned yt-dlp instead of
+  Debian's stale extractor, which had stopped playing videos. Upgrades also
+  repair the device user's sudo-group membership; sudo uses the password set
+  during first-run setup, not passwordless root access. The SD-card flasher
+  verifies image integrity and refuses partition paths before it writes.
 
 ## v0.7.0 beta
 

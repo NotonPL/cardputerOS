@@ -76,12 +76,15 @@ wifi_fw=$(git -C "$root" log -1 --format=%ct \
 GH0ST_WIFI_STAMP=$(max "$wifi" "$wifi_fw")
 # gh0st-kali: its files and the rootfs manifest it carries.
 GH0ST_KALI_STAMP=$(changed '%ct' os/packages/gh0st-kali os/kali/rootfs)
+YT_DLP_STAMP=$(changed '%ct.%h' os/packages/gh0st-yt-dlp os/lock.json)
+case $GH0ST_GIT_REV in *.dirty) YT_DLP_STAMP=$SOURCE_DATE_EPOCH.$GH0ST_GIT_REV ;; esac
+YT_DLP_PACKAGE_VERSION="$(jq -r .yt_dlp.version "$lock")+gh0st$(date -u -d "@${YT_DLP_STAMP%%.*}" +%Y%m%d%H%M%S).${YT_DLP_STAMP#*.}"
 export SOURCE_DATE_EPOCH GH0ST_GIT_REV GH0ST_STAMP GH0ST_BASE_STAMP GH0ST_PANEL_STAMP GH0ST_WIFI_STAMP \
-    GH0ST_KALI_STAMP
+    GH0ST_KALI_STAMP YT_DLP_PACKAGE_VERSION
 
 envs=
 for v in SOURCE_DATE_EPOCH GH0ST_GIT_REV GH0ST_STAMP GH0ST_BASE_STAMP GH0ST_PANEL_STAMP GH0ST_WIFI_STAMP \
-    GH0ST_KALI_STAMP \
+    GH0ST_KALI_STAMP YT_DLP_PACKAGE_VERSION \
     GH0ST_LOG TRACE REPO_PREV REPO_KEY REPO_KEEP REPO_DAYS REPO_MAX_MB \
     STORE_PREV STORE_KEYRING STORE_ONLY SMOKE_CARD SMOKE_SECS; do
     envs="$envs -e $v"

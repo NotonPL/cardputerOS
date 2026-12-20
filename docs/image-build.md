@@ -43,7 +43,10 @@ diskutil list                                   # find the card: /dev/diskN
 scripts/flash.sh os/out/gh0st-release-YYYYMMDD.img.xz /dev/diskN
 ```
 
-The script refuses internal disks and asks before it writes.
+The script refuses internal disks and partition paths, tests the `.xz` stream,
+checks a sibling `.sha256` file when present, and asks before it writes. The
+compressed `.img.xz` is the release asset; it can be flashed directly without
+expanding the roughly 3 GiB raw `.img` onto the host disk.
 
 ## Layout
 

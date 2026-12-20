@@ -24,6 +24,9 @@ KVER=$(jq -r .kernel.release "$LOCK")
 KVERSION=$(jq -r .kernel.version "$LOCK")
 M5COMMIT=$(jq -r '.git[] | select(.name=="m5stack-linux-dtoverlays") | .commit' "$LOCK")
 SNAPSHOT=$(jq -r .debian.snapshot "$LOCK")
+YT_DLP_VERSION=$(jq -r .yt_dlp.version "$LOCK")
+YT_DLP_WHEEL="$CACHE/yt-dlp-$YT_DLP_VERSION.whl"
+YT_DLP_PACKAGE_VERSION=${YT_DLP_PACKAGE_VERSION:-"$YT_DLP_VERSION+gh0st$(date -u +%Y%m%d%H%M%S).local"}
 # os/build.sh passes the commit time and hash: a worktree's .git is not
 # reachable from inside the container.
 SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(date +%s)}
@@ -41,7 +44,8 @@ KALI_VERSION="1+$(stamp_time "${GH0ST_KALI_STAMP:-$SOURCE_DATE_EPOCH}")"
 # and our own driver's last change. The stamp comes before the M5 hash: a
 # new M5 pin then sorts by when it was pinned, not by its hash.
 PANEL_VERSION="${KVERSION#*:}+gh0st$(stamp_time "${GH0ST_PANEL_STAMP:-$SOURCE_DATE_EPOCH}").m5.${M5COMMIT:0:7}"
-export KVER KVERSION M5COMMIT PANEL_VERSION GH0ST_VERSION BASE_VERSION WIFI_VERSION KALI_VERSION SOURCE_DATE_EPOCH SRC OS WORK CACHE LOCK
+export KVER KVERSION M5COMMIT PANEL_VERSION GH0ST_VERSION BASE_VERSION WIFI_VERSION KALI_VERSION \
+    YT_DLP_VERSION YT_DLP_WHEEL YT_DLP_PACKAGE_VERSION SOURCE_DATE_EPOCH SRC OS WORK CACHE LOCK
 
 log() { printf '\033[1m== %s\033[0m\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -69,6 +73,18 @@ step_fetch() {
         echo "$sha  $f.part" | sha256sum -c --quiet || die "$name: SHA-256 mismatch"
         mv "$f.part" "$f"
     done
+
+    log "fetch: yt-dlp"
+    local yt_url yt_sha
+    yt_url=$(jq -r '.yt_dlp.url' "$LOCK")
+    yt_sha=$(jq -r '.yt_dlp.sha256' "$LOCK")
+    mkdir -p "$CACHE"
+    if [ ! -f "$YT_DLP_WHEEL" ] || ! echo "$yt_sha  $YT_DLP_WHEEL" | sha256sum -c --quiet 2>/dev/null; then
+        rm -f "$YT_DLP_WHEEL" "$YT_DLP_WHEEL.part"
+        curl -fsSL --retry 3 -o "$YT_DLP_WHEEL.part" "$yt_url"
+        echo "$yt_sha  $YT_DLP_WHEEL.part" | sha256sum -c --quiet || die "yt-dlp wheel: SHA-256 mismatch"
+        mv "$YT_DLP_WHEEL.part" "$YT_DLP_WHEEL"
+    fi
 
     log "fetch: git sources"
     jq -r '.git[] | [.name, .url, .commit] | @tsv' "$LOCK" |

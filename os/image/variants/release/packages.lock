@@ -75,6 +75,7 @@ gh0st-no-initramfs	(ours)
 gh0st-panel-modules	(ours)
 gh0st-term	(ours)
 gh0st-wifi	(ours)
+gh0st-yt-dlp	(ours)
 glib-networking	2.80.1-1
 glib-networking-common	2.80.1-1
 glib-networking-services	2.80.1-1

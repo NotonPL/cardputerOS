@@ -168,6 +168,15 @@ rm -rf "$tree"
 mkdir -p "$tree"
 tar -xf "$build/rootfs.tar" -C "$tree"
 
+# Online video apps need a maintained extractor; Debian's snapshot can lag
+# behind rapidly changing sites. Verify the pinned zipapp made it into PATH.
+if [ -x "$tree/usr/local/bin/yt-dlp" ] &&
+   [ "$("$tree/usr/local/bin/yt-dlp" --version 2>/dev/null)" = "$YT_DLP_VERSION" ]; then
+    ok "yt-dlp $YT_DLP_VERSION is installed at /usr/local/bin"
+else
+    bad "yt-dlp is missing or not the version pinned in os/lock.json"
+fi
+
 for f in /usr/bin/pkexec /usr/bin/sudo /usr/sbin/unix_chkpwd; do
     [ -e "$tree$f" ] && stat -c '%A %U:%G %n' "$tree$f" | sed "s|$tree||"
 done > "$build/modes.txt"

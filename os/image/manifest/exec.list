@@ -29,6 +29,8 @@ pactl
 pacat
 ffmpeg
 ffprobe
+# Store apps that extract online video use the pinned system copy.
+yt-dlp
 # Files: archives, and servers over SSH.
 bsdtar
 ssh

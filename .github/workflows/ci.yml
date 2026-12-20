@@ -6,9 +6,9 @@ name: ci
 on:
   push:
     branches: [main, dev, sdk-v1, sdk]
-    paths: [crates/**, assets/**, docs/**, os/store/**, skills/**, Cargo.toml, Cargo.lock, rust-toolchain.toml, .cargo/**, .github/workflows/ci.yml]
+    paths: [crates/**, assets/**, docs/**, os/store/**, skills/**, scripts/**, Cargo.toml, Cargo.lock, rust-toolchain.toml, .cargo/**, .github/workflows/ci.yml]
   pull_request:
-    paths: [crates/**, assets/**, docs/**, os/store/**, skills/**, Cargo.toml, Cargo.lock, rust-toolchain.toml, .cargo/**, .github/workflows/ci.yml]
+    paths: [crates/**, assets/**, docs/**, os/store/**, skills/**, scripts/**, Cargo.toml, Cargo.lock, rust-toolchain.toml, .cargo/**, .github/workflows/ci.yml]
   workflow_dispatch:
 
 permissions:
@@ -53,6 +53,8 @@ jobs:
         run: python3 -m unittest discover -s os/store
       - name: App checker
         run: python3 -m unittest discover -s skills/gh0st-app/tools/tests
+      - name: Image flasher safety
+        run: scripts/test-flash.sh
       - name: Device build
         run: cargo build --release --target aarch64-unknown-linux-musl
       # libgh0st_app for C, C++ and Python apps: arm64 glibc, the runner's

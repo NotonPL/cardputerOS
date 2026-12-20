@@ -11,6 +11,20 @@ The `gh0st` package provides `applaunch`, the stock launcher's package
 name, so a Store app that depends on it installs. Nothing of the stock
 launcher ships.
 
+## Online video apps
+
+Gh0st OS installs `gh0st-yt-dlp`, a pinned upstream zipapp at
+`/usr/local/bin/yt-dlp`. It takes precedence over Debian's older copy, so
+Store apps such as ZeroTube and CardTube have a current site extractor. The
+version and wheel checksum are reviewed in `os/lock.json`; image checks
+verify the executable and its version. This addresses site breakage caused
+by stale yt-dlp releases, not every possible app, codec or network failure.
+
+The system copy is root-owned. A sandboxed app must not rely on `yt-dlp -U`
+or `sudo pip` to change it: apps that self-update should keep their own
+copy in their writable `~/.local/share/gh0st-<app>` data directory, or let
+Gh0st OS update the system package.
+
 ## Finding apps
 
 - The shell reads `.desktop` files in `/usr/share/APPLaunch/applications`

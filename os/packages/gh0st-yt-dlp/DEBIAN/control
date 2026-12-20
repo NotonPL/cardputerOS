@@ -1,0 +1,12 @@
+Package: gh0st-yt-dlp
+Version: @YT_DLP_PACKAGE_VERSION@
+Architecture: all
+Maintainer: Gh0st OS <15324879+therezor@users.noreply.github.com>
+Section: video
+Priority: optional
+Depends: python3
+Description: current yt-dlp for video apps on Gh0st OS
+ A standalone, zipapp build of yt-dlp, pinned to the upstream release in
+ os/lock.json. It is installed ahead of Debian's older yt-dlp so Store apps
+ such as ZeroTube and CardTube use current site extractors. Upgrade this
+ package through Gh0st OS updates; apps cannot replace system files.
