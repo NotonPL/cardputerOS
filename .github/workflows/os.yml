@@ -1,13 +1,13 @@
-# Builds the Gh0st OS release image on an arm64 runner and runs the tier 1
-# checks. Same script as on the Mac (os/build.sh). A v* tag also attaches
-# the image to its release; apt.yml publishes the tag's packages. A push to
-# dev replaces the test build: one prerelease that never becomes Latest.
+# Builds the Gh0st OS image on an arm64 runner and runs the tier 1 checks.
+# v* tags publish stable packages through apt.yml; beta-* tags attach a
+# prerelease image without touching the stable apt suite. A push to dev
+# replaces the test build: one prerelease that never becomes Latest.
 name: os
 
 on:
   push:
     branches: [main, dev, image]
-    tags: ['v*']
+    tags: ['v*', 'beta-*']
     paths: [os/**, crates/**, packaging/**, Cargo.lock, .github/workflows/os.yml]
   pull_request:
     paths: [os/**, crates/**, packaging/**, Cargo.lock, .github/workflows/os.yml]
@@ -55,11 +55,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="${{ github.ref_name }}"
-          # apt.yml may have made the release first.
-          gh release view "$tag" >/dev/null 2>&1 ||
-            gh release create "$tag" --title "Gh0st OS $tag" \
-              --notes "Flash the .img.xz (scripts/flash.sh, or bmaptool with the .bmap). Updates come from the stable apt suite: docs/updates.md." ||
-            true
+          # apt.yml may have created a stable release first. Beta tags never
+          # enter apt.yml, so they create a prerelease only.
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            if [[ "$tag" == v* ]]; then
+              gh release create "$tag" --target "$GITHUB_SHA" --title "Gh0st OS $tag" \
+                --notes "Flash the .img.xz (scripts/flash.sh, or bmaptool with the .bmap). Updates come from the stable apt suite: docs/updates.md." ||
+                gh release view "$tag" >/dev/null
+            else
+              gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false \
+                --title "Gh0st OS $tag (beta)" \
+                --notes "Test image for CardputerZero. Flash the .img.xz (scripts/flash.sh, or bmaptool with the .bmap); keep a backup of your SD card. This beta does not publish packages to the stable apt suite."
+            fi
+          fi
           gh release upload "$tag" os/out/*.img.xz os/out/*.bmap os/out/*.sha256 --clobber
           # The app skills, for skills/README.md's download link.
           zip -qr gh0st-app-skills.zip skills -x 'skills/*/tools/tests/*' '*/__pycache__/*'
