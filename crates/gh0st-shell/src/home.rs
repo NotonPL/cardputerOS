@@ -817,9 +817,10 @@ impl Home {
         }
     }
 
-    /// Arrow movement. In the grid, left and right step across a row, turn the
-    /// page at either end of it, and up and down move a row. In the list, up
-    /// and down step and left and right jump a screen.
+    /// Arrow movement. In the grid, left and right step across a row and turn
+    /// the page at its ends, or wrap to the row beside it when there is no page
+    /// that way; up and down move a row. In the list, up and down step and left
+    /// and right jump a screen.
     pub fn move_by(&mut self, dx: i32, dy: i32, now: u64) {
         let n = self.shown.len();
         if n == 0 {

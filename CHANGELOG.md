@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- ◀️ **Left and Right turn the page** at the end of a row in the home grid,
+  and stay on the same row. Up and Down change rows. Thanks to
+  [@jmas](https://github.com/jmas).
 - 💬 **Long messages show in full.** The selected notification grows to fit
   its text, up to 1000 characters, and Up and Down scroll one longer than
   the screen. Pop-up messages wrap to three lines, stay longer, and roll on
