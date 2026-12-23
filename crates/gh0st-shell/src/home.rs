@@ -782,7 +782,8 @@ impl Home {
         out
     }
 
-    /// Search: `d` results on, in their order, in every layout.
+    /// Search: `d` results on, in their order, in every layout. The grid keeps
+    /// moving one result at a time across row ends.
     pub fn walk(&mut self, d: i32, now: u64) {
         match self.layout {
             Layout::Grid => self.move_by(d, 0, now),
@@ -816,9 +817,9 @@ impl Home {
         }
     }
 
-    /// Arrow movement. In the grid, left and right step and wrap into the next
-    /// row and page; up and down move a row. In the list, up and down step and
-    /// left and right jump a screen.
+    /// Arrow movement. In the grid, left and right step across a row, turn the
+    /// page at either end of it, and up and down move a row. In the list, up
+    /// and down step and left and right jump a screen.
     pub fn move_by(&mut self, dx: i32, dy: i32, now: u64) {
         let n = self.shown.len();
         if n == 0 {
@@ -835,20 +836,47 @@ impl Home {
         let target = match self.layout {
             Layout::Grid => {
                 let cols = self.geo.cols as i64;
-                let mut t = s + dx as i64;
-                if dy > 0 {
+                let per = cols * self.geo.rows as i64;
+                if self.mode == Mode::Search {
+                    s + dx as i64
+                } else if dx > 0 {
+                    let col = s % cols;
+                    if col + 1 < cols && s < last as i64 {
+                        s + 1
+                    } else {
+                        let next_page = s / per * per + per;
+                        let same_row = next_page + (s % per) / cols * cols;
+                        if same_row <= last as i64 {
+                            same_row
+                        } else if next_page <= last as i64 {
+                            next_page
+                        } else {
+                            (s + 1).min(last as i64)
+                        }
+                    }
+                } else if dx < 0 {
+                    if s % cols > 0 {
+                        s - 1
+                    } else if s >= per {
+                        let prev_page = s / per * per - per;
+                        prev_page + (s % per) / cols * cols + cols - 1
+                    } else {
+                        s - 1
+                    }
+                } else if dy > 0 {
                     let next_row_start = (s / cols + 1) * cols;
-                    t = if s + cols <= last as i64 {
+                    if s + cols <= last as i64 {
                         s + cols
                     } else if next_row_start <= last as i64 {
                         last as i64
                     } else {
                         s
-                    };
+                    }
                 } else if dy < 0 {
-                    t = if s >= cols { s - cols } else { s };
+                    if s >= cols { s - cols } else { s }
+                } else {
+                    s
                 }
-                t
             }
             Layout::List => s + dy as i64 + dx as i64 * self.geo.list_rows as i64,
             Layout::Row => s,
@@ -1886,12 +1914,54 @@ mod tests {
     }
 
     #[test]
-    fn grid_right_from_the_last_tile_of_a_page_turns_the_page() {
+    fn grid_right_and_left_turn_the_page_at_a_row_end() {
         let mut h = home(&TEN, Layout::Grid);
+        assert_eq!(h.per_screen(), 8);
+        h.select(3);
+        h.move_by(1, 0, 0);
+        assert_eq!(
+            (h.selected, h.top),
+            (8, 8),
+            "right from the row end goes on"
+        );
+        h.move_by(-1, 0, 0);
+        assert_eq!(
+            (h.selected, h.top),
+            (3, 0),
+            "left from the row start goes back"
+        );
         h.select(7);
-        assert_eq!(h.top, 0);
         h.move_by(1, 0, 0);
         assert_eq!((h.selected, h.top), (8, 8));
+        h.select(8);
+        h.move_by(-1, 0, 0);
+        assert_eq!((h.selected, h.top), (3, 0), "left keeps to the same row");
+        h.select(4);
+        h.move_by(-1, 0, 0);
+        assert_eq!(
+            (h.selected, h.top),
+            (3, 0),
+            "the first page keeps the old row wrap"
+        );
+        h.select(0);
+        h.move_by(-1, 0, 0);
+        assert_eq!((h.selected, h.top), (0, 0), "nothing before the first page");
+        let names = [
+            "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P",
+        ];
+        let mut full = home(&names, Layout::Grid);
+        full.select(7);
+        full.move_by(1, 0, 0);
+        assert_eq!((full.selected, full.top), (12, 8), "the second row goes on");
+        full.move_by(-1, 0, 0);
+        assert_eq!((full.selected, full.top), (7, 0), "and back");
+        full.select(11);
+        full.move_by(1, 0, 0);
+        assert_eq!(
+            (full.selected, full.top),
+            (12, 8),
+            "the last page keeps the old row wrap"
+        );
     }
 
     #[test]
@@ -1996,6 +2066,27 @@ mod tests {
         l.start_search();
         l.walk(1, 0);
         assert_eq!(l.selected, 1, "one row, not a screen");
+    }
+
+    #[test]
+    fn search_walks_the_grid_in_order_across_row_ends() {
+        let names = [
+            "App 0", "App 1", "App 2", "App 3", "App 4", "App 5", "App 6", "App 7", "App 8",
+            "App 9", "App 10", "App 11", "App 12", "App 13", "App 14", "App 15",
+        ];
+        let mut h = home(&names, Layout::Grid);
+        assert_eq!(h.per_screen(), 8);
+        h.start_search();
+        h.type_char('a');
+        assert_eq!(h.shown.len(), names.len());
+        for expected in 1..names.len() {
+            h.walk(1, 0);
+            assert_eq!(h.selected, expected, "one result at a time past a row end");
+        }
+        for expected in (0..names.len() - 1).rev() {
+            h.walk(-1, 0);
+            assert_eq!(h.selected, expected, "and back past a row start");
+        }
     }
 
     /// Draws home at `now` and returns the frame.
